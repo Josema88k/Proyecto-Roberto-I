@@ -1,0 +1,236 @@
+<html>
+<head>
+    <title>Manual del sistema</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            margin: 40px;
+            color: #222;
+        }
+        h1, h2, h3 {
+            color: #1a1a1a;
+        }
+        h1 {
+            border-bottom: 2px solid #444;
+            padding-bottom: 10px;
+        }
+        section {
+            margin-bottom: 30px;
+        }
+        code {
+            background-color: #f4f4f4;
+            padding: 2px 4px;
+        }
+        pre {
+            background-color: #f4f4f4;
+            padding: 10px;
+            overflow-x: auto;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+        }
+        table, th, td {
+            border: 1px solid #aaa;
+        }
+        th, td {
+            padding: 8px;
+            text-align: left;
+        }
+    </style>
+</head>
+
+<body>
+
+<section>
+    <h1>ESP32 + AX2850 Motor Controller (FreeRTOS v1.0)</h1>
+</section>
+
+<section>
+    <h2>1. Descripción general</h2>
+    <p>
+        El sistema implementa el control de dos motores mediante un controlador Roboteq AX2850 utilizando un ESP32.
+        La comunicación se realiza mediante protocolo RS-232, y el control se ejecuta a través de un mando inalámbrico
+        gestionado mediante la librería Bluepad32.
+    </p>
+    <p>
+        La arquitectura está basada en FreeRTOS, distribuyendo la lógica en múltiples tareas para garantizar
+        ejecución concurrente, control en tiempo real y seguridad operativa.
+    </p>
+</section>
+
+<section>
+    <h2>2. Requisitos del sistema</h2>
+
+    <h3>Hardware</h3>
+    <ul>
+        <li>ESP32 (30 pines)</li>
+        <li>Controlador de motores Roboteq AX2850</li>
+        <li>Conversor de niveles MAX3232</li>
+        <li>Mando Bluetooth compatible</li>
+    </ul>
+
+    <h3>Software</h3>
+    <ul>
+        <li>Arduino Framework</li>
+        <li>Librería Bluepad32</li>
+        <li>FreeRTOS (integrado en ESP32)</li>
+    </ul>
+
+    <h3>Dependencias</h3>
+    <ul>
+        <li>Configuración UART: 9600 bps, 7 bits, paridad par, 1 bit de parada</li>
+    </ul>
+</section>
+
+<section>
+    <h2>3. Arquitectura / Funcionamiento</h2>
+
+    <h3>Distribución de tareas</h3>
+    <pre><code>
+CORE 0                          CORE 1
+T4_Conn (Bluetooth)             T5_Emg (Emergencia)
+T1_Read (Lectura mando)         T2_Motor (Control motores)
+                                T3_Debug (Logging)
+    </code></pre>
+
+    <h3>Flujo de datos</h3>
+    <ul>
+        <li>Lectura de sticks → Cola → Control de motores</li>
+        <li>Eventos de botones → Cola → Logging</li>
+        <li>Botón START → Notificación directa → Emergencia</li>
+    </ul>
+
+    <h3>Lógica de control</h3>
+    <pre><code>
+Entrada: stick [-512..511]
+Zona muerta: ±100
+Salida: [-127..127]
+
+Ejemplo:
++63 → "!A3F"
+-63 → "!a3F"
+    </code></pre>
+</section>
+
+<section>
+    <h2>4. Configuración e instalación</h2>
+    <ol>
+        <li>Conectar ESP32 al MAX3232 según tabla de conexiones</li>
+        <li>Conectar MAX3232 al AX2850 (DB15)</li>
+        <li>Alimentar el sistema</li>
+        <li>Cargar el firmware en el ESP32</li>
+        <li>Encender el sistema y esperar inicialización</li>
+        <li>Emparejar mando Bluetooth</li>
+    </ol>
+</section>
+
+<section>
+    <h2>5. Uso del sistema</h2>
+    <ul>
+        <li>El sistema entra en modo emparejamiento automáticamente</li>
+        <li>El mando controla los motores mediante los sticks</li>
+        <li>El botón START activa/desactiva la parada de emergencia</li>
+    </ul>
+
+    <h3>Ejemplo</h3>
+    <pre><code>
+Stick arriba → avance
+Stick abajo → retroceso
+START → emergencia
+    </code></pre>
+</section>
+
+<section>
+    <h2>6. Comunicación / Interfaces</h2>
+
+    <h3>Protocolo RS-232</h3>
+    <ul>
+        <li>9600 bps</li>
+        <li>7 bits de datos</li>
+        <li>Paridad par</li>
+        <li>1 bit de parada</li>
+    </ul>
+
+    <h3>Comandos AX2850</h3>
+    <ul>
+        <li><code>!Ann</code> → Motor 1 adelante</li>
+        <li><code>!ann</code> → Motor 1 atrás</li>
+        <li><code>!Bnn</code> → Motor 2 adelante</li>
+        <li><code>!bnn</code> → Motor 2 atrás</li>
+    </ul>
+
+    <p>Nota: El valor <code>nn</code> debe ser siempre hexadecimal de 2 dígitos.</p>
+</section>
+
+<section>
+    <h2>7. Detalles técnicos relevantes</h2>
+
+    <ul>
+        <li>Frecuencia de control: 50 Hz</li>
+        <li>Watchdog RS232: detiene motores tras 1 segundo sin comunicación</li>
+        <li>Uso de mutex para evitar condiciones de carrera</li>
+        <li>Uso de colas para desacoplar tareas</li>
+    </ul>
+
+    <h3>Parada de emergencia</h3>
+    <ul>
+        <li>Detiene motores inmediatamente</li>
+        <li>Desconecta mandos</li>
+        <li>Requiere reconexión manual</li>
+    </ul>
+</section>
+
+<section>
+    <h2>8. Tabla de conexiones</h2>
+
+    <table>
+        <tr>
+            <th>ESP32</th>
+            <th>MAX3232</th>
+            <th>AX2850</th>
+            <th>Señal</th>
+        </tr>
+        <tr>
+            <td>GPIO 17</td>
+            <td>T1IN</td>
+            <td>Pin 3</td>
+            <td>TX</td>
+        </tr>
+        <tr>
+            <td>GPIO 16</td>
+            <td>R1OUT</td>
+            <td>Pin 2</td>
+            <td>RX</td>
+        </tr>
+        <tr>
+            <td>GND</td>
+            <td>GND</td>
+            <td>Pin 5/13</td>
+            <td>Masa</td>
+        </tr>
+    </table>
+</section>
+
+<section>
+    <h2>9. Limitaciones o consideraciones</h2>
+    <ul>
+        <li>No se especifica configuración persistente del modo RS-232</li>
+        <li>No se detallan características del mando Bluetooth utilizado</li>
+        <li>No se incluyen protecciones eléctricas adicionales</li>
+        <li>Dependencia de correcto uso del MAX3232</li>
+    </ul>
+</section>
+
+<section>
+    <h2>10. Conclusión</h2>
+    <p>
+        El sistema proporciona una solución robusta y modular para el control de motores mediante ESP32,
+        integrando control inalámbrico, comunicación RS-232 y gestión en tiempo real mediante FreeRTOS.
+        Su arquitectura permite escalabilidad y adaptación a sistemas embebidos más complejos.
+    </p>
+</section>
+
+</body>
+</html>
